@@ -1,0 +1,39 @@
+name: Build Flashback POV
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Download Flashback dependency
+        run: |
+          URL=$(curl -fsSL \
+            'https://api.modrinth.com/v2/project/flashback/version?game_versions=%5B%221.21.11%22%5D&loaders=%5B%22fabric%22%5D' \
+            | jq -r '.[0].files[] | select(.primary == true) | .url')
+
+          test "$URL" != "null"
+          mkdir -p libs
+          curl -fL "$URL" -o libs/flashback.jar
+
+      - name: Build mod
+        run: chmod +x gradlew && ./gradlew build
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flashback-POV-1.21.11
+          path: build/libs/*.jar
