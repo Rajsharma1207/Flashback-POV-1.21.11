@@ -1,0 +1,53 @@
+plugins {
+    id 'fabric-loom' version '1.17-SNAPSHOT'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.mod_group_id
+base { archivesName = 'flashback-pov-fabric' }
+
+repositories {
+    mavenCentral()
+}
+
+def flashbackJar = file(project.flashback_jar)
+if (!flashbackJar.isFile()) {
+    throw new GradleException("Flashback jar not found at '${project.flashback_jar}'. Put the Flashback jar for Minecraft 1.21.11 there and rename it to flashback.jar (see libs/README.md).")
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // Flashback stays a separate, user-installed mod. It is only needed to compile against.
+    modCompileOnly files(flashbackJar)
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+tasks.withType(Test).configureEach { useJUnitPlatform() }
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+jar {
+    from('LICENSE') { rename { "${it}_flashback-pov" } }
+}
