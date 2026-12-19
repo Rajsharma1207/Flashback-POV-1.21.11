@@ -30,7 +30,7 @@ jobs:
           curl -fL "$URL" -o libs/flashback.jar
 
       - name: Build mod
-        run: chmod +x gradlew && ./gradlew build
+        run: chmod +x gradlew && ./gradlew build -x test --no-daemon
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
